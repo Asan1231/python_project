@@ -3,6 +3,8 @@ import sys
 import json
 import os
 
+from snake import SnakeGame
+
 SCREEN_W, SCREEN_H = 640, 480
 FPS = 60
 TITLE = "Pixel Arcade"
@@ -36,7 +38,7 @@ def save_records(records: dict) -> None:
 
 
 def draw_pixel_text(surface, font, text, x, y, color=WHITE, shadow=True):
-    # """Рисует текст с однопиксельной тенью — пиксельный стиль."""
+    # Рисует текст с однопиксельной тенью — пиксельный стиль.
     if shadow:
         s = font.render(text, False, BLACK)
         surface.blit(s, (x + 2, y + 2))
@@ -123,7 +125,7 @@ class MenuScreen:
 # ── заглушка игры ──────────────────────────────────────────
 
 class PlaceholderGame:
-    """Временный экран до реализации каждой игры."""
+    # Временный экран до реализации каждой игры.
 
     COLORS = {"snake": TEAL, "tetris": PURPLE, "minesweeper": RED, "sudoku": AMBER}
     NAMES  = {"snake": "SNAKE", "tetris": "TETRIS",
@@ -166,13 +168,14 @@ class PlaceholderGame:
 
 # ── главный цикл ───────────────────────────────────────────
 
+# ... (весь код выше без изменений) ...
+
 def main():
     pygame.init()
     pygame.display.set_caption(TITLE)
     screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
     clock = pygame.time.Clock()
 
-    # пиксельные шрифты (pygame.font.SysFont без сглаживания)
     fonts = {
         "big":   pygame.font.SysFont("couriernew", 42, bold=True),
         "med":   pygame.font.SysFont("couriernew", 22, bold=True),
@@ -195,21 +198,27 @@ def main():
 
             current.handle(event)
 
-        # переходы между экранами
+        # ── Переходы между экранами ──────────────────────────
         if isinstance(current, MenuScreen) and current.selected:
             key = current.selected
             current.selected = None
-            current = PlaceholderGame(screen, fonts, key)
-        elif isinstance(current, PlaceholderGame) and current.done:
+            
+            if key == "snake":
+                current = SnakeGame(screen, fonts, records, draw_pixel_text)
+            else:
+                current = PlaceholderGame(screen, fonts, key)
+
+        elif hasattr(current, 'done') and current.done:
+            save_records(records)
             current = MenuScreen(screen, fonts, records)
 
-        if isinstance(current, PlaceholderGame):
+        # ── Обновление и отрисовка (ВАЖНО!) ──────────────────
+        if not isinstance(current, MenuScreen):
             current.update()
 
-        current.draw()
-        pygame.display.flip()
-        clock.tick(FPS)
-
+        current.draw()          # Отрисовываем текущий экран
+        pygame.display.flip()   # Обновляем дисплей
+        clock.tick(FPS)         # Держим 60 кадров в секунду
 
 if __name__ == "__main__":
     main()
